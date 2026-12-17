@@ -1,0 +1,173 @@
+openapi: 3.1.0
+info:
+  title: Klarion Guard Signed Decision API
+  version: 1.0.0
+  description: Signed edge decision wire protocol for Klarion Guard Cloud and Self-Hosted Enterprise.
+  contact:
+    name: Klarion Security
+    url: https://klarion.sh
+    email: security@klarion.sh
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: https://klarion.sh
+    description: Klarion Guard Cloud
+paths:
+  /v1/decision:
+    post:
+      operationId: evaluateDecision
+      summary: Evaluate a signed HTTP request against Klarion Guard
+      parameters:
+        - name: X-Guard-Time
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9]{13}$'
+          description: 13-digit Unix epoch milliseconds (valid within +-30s).
+        - name: X-Guard-Nonce
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Single-use lowercase UUID v4 nonce.
+        - name: X-Guard-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9a-f]{64}$'
+          description: Lowercase hex HMAC-SHA256 over "{ts}\n{nonce}\n" + raw request body.
+        - name: X-Guard-Accept-Response-Mac
+          in: header
+          required: false
+          schema:
+            type: string
+            enum: ['v1']
+          description: Requests a signed v1 response MAC in X-Guard-Response-Mac.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      responses:
+        '200':
+          description: Signed Klarion Guard decision
+          headers:
+            X-Guard-Response-Mac:
+              description: Constant-time verifiable v1 HMAC-SHA256 over the canonical response envelope.
+              schema:
+                type: string
+                pattern: '^v1=[0-9a-f]{64}$'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionResponse'
+        '401':
+          description: Invalid HMAC signature or unknown site
+        '409':
+          description: Replayed X-Guard-Nonce
+        '413':
+          description: Request body exceeded 4,096-byte cap
+components:
+  schemas:
+    DecisionRequest:
+      type: object
+      required:
+        - site
+        - ip
+        - path
+        - method
+      additionalProperties: false
+      properties:
+        site:
+          type: string
+          description: Bare site origin enrolled in Klarion Guard (e.g. https://api.example.com).
+        ip:
+          type: string
+          maxLength: 45
+          description: Valid IPv4 or IPv6 client literal (no zone suffix).
+        path:
+          type: string
+          maxLength: 512
+          description: Sanitized request path starting with '/'.
+        method:
+          type: string
+          maxLength: 16
+          description: Uppercase effective HTTP method.
+        userAgent:
+          type: string
+          maxLength: 256
+        secChUa:
+          type: string
+          maxLength: 256
+        ja4h:
+          type: string
+          maxLength: 64
+        missingBrowserHeaders:
+          type: boolean
+        canaryToken:
+          type: string
+          maxLength: 128
+        probeSample:
+          type: string
+          maxLength: 1024
+        identity:
+          type: string
+          description: Optional pre-hashed 64-char hex account identifier.
+        verifiedAt:
+          type: integer
+          format: int64
+          description: Optional Unix ms timestamp of last strong authentication.
+        session:
+          type: string
+          description: Optional opaque session hash.
+    DecisionResponse:
+      type: object
+      required:
+        - action
+        - reason
+        - route
+      properties:
+        action:
+          type: string
+          enum: [allow, throttle, block, decoy]
+        reason:
+          type: string
+        route:
+          type: string
+        would:
+          type: string
+          enum: [throttle, block, decoy]
+        wait:
+          type: integer
+          minimum: 0
+        payload:
+          description: Optional decoy JSON value or plain-text string returned when action is decoy.
+        risk:
+          type: object
+          properties:
+            score:
+              type: integer
+              minimum: 0
+              maximum: 100
+            signals:
+              type: array
+              items:
+                type: string
+        receipt:
+          type: object
+          properties:
+            eventId:
+              type: integer
+              format: int64
+            policyRevision:
+              type: integer
+              format: int64
+            mode:
+              type: string
+            proof:
+              type: object

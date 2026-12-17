@@ -1,0 +1,145 @@
+{
+  "protocolVersion": "v1",
+  "signingVectors": [
+    {
+      "name": "allow-normal-api",
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "timestampMs": "1797300000123",
+      "nonce": "550e8400-e29b-41d4-a716-446655440000",
+      "httpStatus": 200,
+      "rawRequestBody": "{\"site\":\"https://api.example.com\",\"ip\":\"203.0.113.10\",\"path\":\"/api/profile\",\"method\":\"GET\"}",
+      "expectedRequestSignature": "8fb4a4f4fadf4212a5058915ae26d89f191d035576a1531f85611c999d9574fa",
+      "rawResponseBody": "{\"action\":\"allow\",\"reason\":\"ok\",\"route\":\"/api/profile\",\"risk\":{\"score\":0,\"signals\":[]}}",
+      "expectedResponseMac": "v1=bc7588488087fa1d35b3a81169b24d19db8141f13cfc0d4289b95b979c52ac50"
+    },
+    {
+      "name": "decoy-honeypot-text",
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "timestampMs": "1797300001456",
+      "nonce": "123e4567-e89b-42d3-a456-426614174000",
+      "httpStatus": 200,
+      "rawRequestBody": "{\"site\":\"https://api.example.com\",\"ip\":\"198.51.100.42\",\"path\":\"/.env\",\"method\":\"GET\",\"missingBrowserHeaders\":true}",
+      "expectedRequestSignature": "a5762d10c7480e8be530cea63d242eab60a851c8e8d2251495f6328dee450059",
+      "rawResponseBody": "{\"action\":\"decoy\",\"reason\":\"honeypot\",\"route\":\"/.env\",\"payload\":\"APP_ENV=production\\n\"}",
+      "expectedResponseMac": "v1=d2132950b6d6abf63781fe57da6b09e73c85d210f338730d56c2a2d8cea263ad"
+    },
+    {
+      "name": "block-step-up-required",
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "timestampMs": "1797300002789",
+      "nonce": "987e6543-e21b-42d3-a456-426614174111",
+      "httpStatus": 200,
+      "rawRequestBody": "{\"site\":\"https://api.example.com\",\"ip\":\"203.0.113.99\",\"path\":\"/api/billing/export\",\"method\":\"POST\"}",
+      "expectedRequestSignature": "735184e1a1e81f50218cc7680256fbc805dd1fc3f517364e69c9836d3e31540f",
+      "rawResponseBody": "{\"action\":\"block\",\"reason\":\"step-up-required\",\"route\":\"/api/billing/export\",\"wait\":5}",
+      "expectedResponseMac": "v1=3b37d288b4ef64e6cd836d85acf958ce7bd99d67c13221a37043229c858c9175"
+    }
+  ],
+  "ja4hVectors": [
+    {
+      "name": "browser-get-with-cookie",
+      "method": "GET",
+      "headers": [
+        [
+          "host",
+          "api.example.com"
+        ],
+        [
+          "user-agent",
+          "Mozilla/5.0 Safari/605.1.15"
+        ],
+        [
+          "accept-language",
+          "en-US,en;q=0.9"
+        ],
+        [
+          "cookie",
+          "session=1"
+        ]
+      ],
+      "expectedJa4h": "ge11cn03enus_5f038b23aea3"
+    },
+    {
+      "name": "headless-post-with-referer",
+      "method": "POST",
+      "headers": [
+        [
+          "host",
+          "api.example.com"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "referer",
+          "https://app.example.com/login"
+        ]
+      ],
+      "expectedJa4h": "po11nr020000_ea3653ce65eb"
+    },
+    {
+      "name": "minimal-curl-get",
+      "method": "GET",
+      "headers": [
+        [
+          "host",
+          "api.example.com"
+        ],
+        [
+          "user-agent",
+          "curl/8.7.1"
+        ]
+      ],
+      "expectedJa4h": "ge11nn020000_3ed38b250d3d"
+    }
+  ],
+  "clientIpVectors": [
+    {
+      "name": "rightmost-valid-xff-trusted",
+      "trustProxyHeaders": true,
+      "remoteAddr": "10.0.0.1",
+      "headers": {
+        "x-forwarded-for": "1.1.1.1, 203.0.113.42, invalid"
+      },
+      "expectedIp": "203.0.113.42"
+    },
+    {
+      "name": "xff-ignored-when-untrusted",
+      "trustProxyHeaders": false,
+      "remoteAddr": "10.0.0.1",
+      "headers": {
+        "x-forwarded-for": "203.0.113.42"
+      },
+      "expectedIp": "10.0.0.1"
+    }
+  ],
+  "methodOverrideVectors": [
+    {
+      "method": "GET",
+      "headers": {
+        "x-http-method-override": "DELETE"
+      },
+      "expected": "DELETE"
+    },
+    {
+      "method": "POST",
+      "headers": {
+        "x-http-method-override": "GET"
+      },
+      "expected": "POST"
+    }
+  ],
+  "utf8TruncationVectors": [
+    {
+      "input": "a😀b",
+      "maxBytes": 3,
+      "expected": "a"
+    },
+    {
+      "input": "a😀b",
+      "maxBytes": 5,
+      "expected": "a😀"
+    }
+  ]
+}
