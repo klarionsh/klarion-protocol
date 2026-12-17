@@ -98,7 +98,7 @@ Every intercepted response (`throttle`, `block` or `decoy`) MUST include:
 
 | `decision.action` | Status | Extra Headers | Body |
 | :--- | :--- | :--- | :--- |
-| `allow` | Pass through | — | Invoke origin handler |
+| `allow` | Pass through | None | Invoke origin handler |
 | `throttle` | `429` | `Content-Type: application/json` | `{"error":"Request budget exhausted"}` |
 | `block` (`reason == "step-up-required"`) | `401` | `WWW-Authenticate: Klarion-StepUp` | `{"error":"step_up_required"}` |
 | `block` (all other reasons) | `403` | `Content-Type: application/json` | `{"error":"Temporarily restricted"}` |
